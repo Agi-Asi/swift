@@ -2886,6 +2886,11 @@ namespace {
             opaque && *opaque != nullptr) {
           printRec(*opaque, Label::always("opaque_result_decl"));
         }
+
+        if (FD->isCoroutine()) {
+          printTypeOrTypeRepr(FD->getCachedYieldsInterfaceType(),
+                              FD->getYieldTypeRepr(), Label::always("yields"));
+        }
       }
 
       printTypeOrTypeRepr(D->getCachedThrownInterfaceType(),
@@ -2938,6 +2943,7 @@ namespace {
     void printCommonFD(FuncDecl *FD, const char *type, Label label) {
       printCommonAFD(FD, type, label);
       printFlag(FD->isStatic(), "static", DeclModifierColor);
+      printFlag(FD->isCoroutine(), "@yield_once", DeclModifierColor);
     }
 
     void visitFuncDecl(FuncDecl *FD, Label label) {
@@ -5093,6 +5099,7 @@ public:
   TRIVIAL_ATTR_PRINTER(CompilerInitialized, compiler_initialized)
   TRIVIAL_ATTR_PRINTER(Consuming, consuming)
   TRIVIAL_ATTR_PRINTER(Convenience, convenience)
+  TRIVIAL_ATTR_PRINTER(Coroutine, coroutine)
   TRIVIAL_ATTR_PRINTER(DiscardableResult, discardable_result)
   TRIVIAL_ATTR_PRINTER(DisfavoredOverload, disfavored_overload)
   TRIVIAL_ATTR_PRINTER(DistributedActor, distributed_actor)
@@ -6690,6 +6697,32 @@ namespace {
       }, label);
     }
 
+    void printAnyFunctionYieldsRec(ArrayRef<AnyFunctionType::Yield> yields,
+                                   Label label) {
+      printRecArbitrary(
+          [&](Label label) {
+            printHead("coroutine_yields", FieldLabelColor, label);
+            printField(yields.size(), Label::always("num_yields"));
+            printList(
+                yields,
+                [&](const auto &yield, Label label) {
+                  printRecArbitrary(
+                      [&](Label label) {
+                        printHead("yield", FieldLabelColor, label);
+
+                        printFlag(yield.isInOut(), "inout");
+                        printRec(yield.getType(),
+                                 Label::optional("yield_type"));
+                        printFoot();
+                      },
+                      label);
+                },
+                Label::optional("yields"));
+            printFoot();
+          },
+          label);
+    }
+
     void printClangTypeRec(const ClangTypeInfo &info, const ASTContext &ctx,
                            Label label) {
       // [TODO: Improve-Clang-type-printing]
@@ -6723,6 +6756,7 @@ namespace {
         printFlag(T->isThrowing(), "throws");
         printFlag(T->hasSendingResult(), "sending_result");
         printFlag(T->isCalledOnce(), "called_once");
+        printFlag(T->isCoroutine(), "@yield_once");
         if (T->isDifferentiable()) {
           switch (T->getDifferentiabilityKind()) {
           default:
@@ -6779,6 +6813,9 @@ namespace {
       printClangTypeRec(T->getClangTypeInfo(), T->getASTContext(),
                         Label::optional("clang_type_info"));
       printAnyFunctionParamsRec(T->getParams(), Label::always("input"));
+      if (T->isCoroutine()) {
+        printAnyFunctionYieldsRec(T->getYields(), Label::always("yields"));
+      }
       printRec(T->getResult(), Label::always("output"));
       if (Type thrownError = T->getThrownError()) {
         printRec(thrownError, Label::always("thrown_error"));
