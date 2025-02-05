@@ -1043,28 +1043,29 @@ void swift::assertRequiredSynthesizedPropertyOrder(ASTContext &Context,
     if (nominal->getDistributedActorSystemProperty()) {
       if (auto classDecl = dyn_cast<ClassDecl>(nominal)) {
         if (classDecl->getUnownedExecutorProperty()) {
-          int idIdx, actorSystemIdx, unownedExecutorIdx = 0;
+          int idIdx = -1, actorSystemIdx = -1, unownedExecutorIdx = -1;
           int idx = 0;
           for (auto member : nominal->getMembers()) {
             if (auto binding = dyn_cast<PatternBindingDecl>(member)) {
-              if (binding->getSingleVar()->getName() == Context.Id_id) {
+              auto var = binding->getSingleVar();
+              if (!var)
+                continue;
+              if (var->getName() == Context.Id_id) {
                 idIdx = idx;
-              } else if (binding->getSingleVar()->getName() ==
-                         Context.Id_actorSystem) {
+              } else if (var->getName() == Context.Id_actorSystem) {
                 actorSystemIdx = idx;
-              } else if (binding->getSingleVar()->getName() ==
-                         Context.Id_unownedExecutor) {
+              } else if (var->getName() == Context.Id_unownedExecutor) {
                 unownedExecutorIdx = idx;
               }
               idx += 1;
             }
           }
-          if (idIdx + actorSystemIdx + unownedExecutorIdx >= 0 + 1 + 2) {
+          if (idIdx >= 0 && actorSystemIdx >= 0 && unownedExecutorIdx >= 0) {
             // we have found all the necessary fields, let's assert their order
-            // FIXME: This assertion was not asserting what it is designed to
-            // assert and more work is needed to make it pass.
-//            assert(idIdx < actorSystemIdx < unownedExecutorIdx &&
-//                   "order of fields MUST be exact.");
+            assert(idIdx < actorSystemIdx &&
+                   "order of fields MUST be exact. id must be before actorSystem");
+            assert(actorSystemIdx < unownedExecutorIdx &&
+                   "order of fields MUST be exact. actorSystem must be before unownedExecutor");
           }
         }
       }
