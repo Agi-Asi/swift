@@ -32,6 +32,27 @@
 /// are equal must feed the same values to `Hasher` in `hash(into:)`, in the
 /// same order.
 ///
+/// Hashable and Equatable
+/// ----------------------
+///
+/// `Hashable` inherits from `Equatable`, and the two implementations must stay
+/// consistent: if `a == b`, then `a` and `b` must produce the same hash value.
+/// `Set` and `Dictionary` rely on this invariant to look up members. Breaking
+/// it can cause elements to go missing or to overwrite one another.
+///
+/// In a custom `Hashable` implementation:
+///
+/// - Every property you combine in `hash(into:)` must also be compared in `==`.
+///   Hashing a property that `==` ignores can give equal values different
+///   hashes, which violates the invariant above.
+/// - Every property you compare in `==` should typically also be hashed.
+///   Omitting an equality-relevant property from the hash is not incorrect --
+///   equal values still hash equal -- but it increases collisions and can
+///   degrade `Set` and `Dictionary` performance. Prefer omitting a property
+///   from hashing only when combining it is prohibitively expensive.
+/// - To ignore a property for uniqueness, omit it from both `==` and
+///   `hash(into:)`.
+///
 /// Conforming to the Hashable Protocol
 /// ===================================
 ///
