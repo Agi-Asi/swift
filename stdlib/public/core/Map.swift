@@ -87,11 +87,8 @@ extension LazyMapSequence: LazySequenceProtocol {
   /// A value less than or equal to the number of elements in the sequence,
   /// calculated nondestructively.
   ///
-  /// The default implementation returns 0. If you provide your own
-  /// implementation, make sure to compute the value nondestructively.
-  ///
-  /// - Complexity: O(1), except if the sequence also conforms to `Collection`.
-  ///   In this case, see the documentation of `Collection.underestimatedCount`.
+  /// - Complexity: O(*n*), where *n* is the length of the sequence. Matches
+  ///   the complexity of `Base.underestimatedCount`.
   @inlinable
   public var underestimatedCount: Int {
     return _base.underestimatedCount
