@@ -351,8 +351,11 @@ public protocol Sequence<Element> {
   /// The default implementation returns 0. If you provide your own
   /// implementation, make sure to compute the value nondestructively.
   ///
-  /// - Complexity: O(1), except if the sequence also conforms to `Collection`.
-  ///   In this case, see the documentation of `Collection.underestimatedCount`.
+  /// - Complexity: O(*n*), where *n* is the length of the sequence. Callers
+  ///   cannot assume a tighter bound: a value of `Sequence` type may also
+  ///   conform to `Collection`, whose default implementation returns `count`
+  ///   (O(1) for `RandomAccessCollection`, otherwise O(*n*)). The default
+  ///   `Sequence` implementation returns `0` in constant time.
   var underestimatedCount: Int { get }
 
   /// Sequences whose `Element` is `Equatable` and that are able to quickly
@@ -802,8 +805,7 @@ extension Sequence {
   /// The default implementation returns 0. If you provide your own
   /// implementation, make sure to compute the value nondestructively.
   ///
-  /// - Complexity: O(1), except if the sequence also conforms to `Collection`.
-  ///   In this case, see the documentation of `Collection.underestimatedCount`.
+  /// - Complexity: O(1)
   @inlinable
   public var underestimatedCount: Int {
     return 0
