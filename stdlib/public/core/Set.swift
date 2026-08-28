@@ -20,7 +20,11 @@
 /// You can create a set with any element type that conforms to the `Hashable`
 /// protocol. By default, most types in the standard library are hashable,
 /// including strings, numeric and Boolean types, enumeration cases without
-/// associated values, and even sets themselves.
+/// associated values, and even sets themselves. Set determines uniqueness
+/// with `==` and uses each element's hash value to look up members
+/// efficiently. A type's `Hashable` implementation must be consistent with
+/// its `Equatable` implementation: values that compare equal must produce
+/// the same hash value. See the `Hashable` protocol for details.
 ///
 /// Swift makes it as easy to create a new set as to create a new array. Simply
 /// assign an array literal to a variable or constant with the `Set` type
