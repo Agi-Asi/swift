@@ -895,9 +895,12 @@ extension UnsafeMutablePointer where Pointee: ~Copyable {
   /// Reads or updates the instance referenced by this pointer.
   ///
   /// When reading from the `pointee` property, the instance referenced by this
-  /// pointer must already be initialized. When `pointee` is used as the left
-  /// side of an assignment, the instance is updated. The instance must
-  /// be initialized or this pointer's `Pointee` type must be a trivial type.
+  /// pointer must already be initialized, even if `Pointee` is a trivial type.
+  /// Reading uninitialized memory is undefined behavior.
+  ///
+  /// When `pointee` is used as the left side of an assignment, the instance is
+  /// updated in place. For assignment, the memory must already be initialized,
+  /// or `Pointee` must be a trivial type.
   ///
   /// Uninitialized memory cannot be initialized to a nontrivial type
   /// using `pointee`. Instead, use an initializing method, such as
