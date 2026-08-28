@@ -129,6 +129,45 @@ class TestMigrateParseArgs(unittest.TestCase):
 
         self.assertEqual(args, expected)
 
+    def test_warns_on_mistyped_flag(self):
+        from io import StringIO
+
+        parser = argparse.ArgumentParser()
+        parser.add_argument('--skip-build-benchmarks', action='store_true')
+        parser.add_argument('--release', action='store_true')
+
+        stream = StringIO()
+        unknown = ['--skip-build-benchmark', 'true']
+        migration.warn_unknown_args(parser, unknown, stream=stream)
+
+        output = stream.getvalue()
+        self.assertIn('--skip-build-benchmark', output)
+        self.assertIn('--skip-build-benchmarks', output)
+        self.assertIn('did you mean', output)
+
+    def test_no_warning_for_unrelated_unknown_args(self):
+        from io import StringIO
+
+        parser = argparse.ArgumentParser()
+        parser.add_argument('--skip-build-benchmarks', action='store_true')
+
+        stream = StringIO()
+        migration.warn_unknown_args(
+            parser, ['--completely-unrelated-flag'], stream=stream)
+
+        self.assertEqual(stream.getvalue(), '')
+
+    def test_suggest_close_option(self):
+        known = ['--skip-build-benchmarks', '--skip-build-llvm', '--release']
+        self.assertEqual(
+            migration.suggest_close_option(
+                '--skip-build-benchmark', known),
+            '--skip-build-benchmarks')
+        self.assertIsNone(
+            migration.suggest_close_option('--not-a-real-flag', known))
+        self.assertIsNone(
+            migration.suggest_close_option('--skip-build-benchmarks', known))
+
     def test_forward_impl_args(self):
         parser = argparse.ArgumentParser()
         parser.add_argument('--skip-test-swift',
